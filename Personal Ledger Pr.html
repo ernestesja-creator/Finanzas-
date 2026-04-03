@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Quantum">
+    
+    <title>Quantum Wealth - Mobile Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --azul-oscuro: #000b1a; --azul-medio: #002452; --bbva: #004481; }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: radial-gradient(circle at top, var(--azul-medio) 0%, var(--azul-oscuro) 100%); 
+            color: #ffffff; overflow: hidden; height: 100vh; margin: 0;
+            /* Evita que el iPhone haga cosas raras al tocar */
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .vista { display: none; height: 100vh; width: 100vw; position: fixed; top: 0; left: 0; padding: 25px; padding-top: 60px; flex-direction: column; box-sizing: border-box; }
+        .activa { display: flex; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .cristal { background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 28px; }
+        
+        .punto { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #1e293b; transition: 0.2s; }
+        .punto.lleno { background: #3b82f6; border-color: #3b82f6; box-shadow: 0 0 10px #3b82f6; }
+        .punto.lleno-v { background: #10b981; border-color: #10b981; box-shadow: 0 0 10px #10b981; }
+
+        /* Teclado táctil optimizado para dedos */
+        .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 100%; max-width: 280px; margin: 0 auto; }
+        .teclado button { 
+            background: rgba(255,255,255,0.07); border-radius: 20px; height: 65px; 
+            font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center; 
+            border: 1px solid rgba(255,255,255,0.05); color: white;
+        }
+        .teclado button:active { background: var(--bbva); transform: scale(0.9); }
+        .btn-l { font-size: 10px !important; text-transform: uppercase; font-weight: 700; color: #94a3b8; }
+
+        /* Estilos de inputs para que no se vea feo en iOS */
+        input { background: transparent; border: none; color: white; text-align: center; font-weight: 800; outline: none; }
+        
+        .historial-item { background: rgba(255,255,255,0.03); border-radius: 18px; padding: 15px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body>
+
+    <div id="v-lock" class="vista activa items-center justify-center">
+        <div class="text-center mb-10">
+            <i data-lucide="shield-check" class="text-blue-500 w-12 h-12 mx-auto mb-4"></i>
+            <p class="text-[10px] font-black tracking-[0.4em] text-slate-400 uppercase">Seguridad Quantum</p>
+            <div id="dots-m" class="flex gap-4 justify-center mt-6">
+                <div class="punto"></div><div class="punto"></div><div class="punto"></div><div class="punto"></div>
+            </div>
+        </div>
+        <div class="teclado">
+            <button onclick="tNum('m', 1)">1</button><button onclick="tNum('m', 2)">2</button><button onclick="tNum('m', 3)">3</button>
+            <button onclick="tNum('m', 4)">4</button><button onclick="tNum('m', 5)">5</button><button onclick="tNum('m', 6)">6</button>
+            <button onclick="tNum('m', 7)">7</button><button onclick="tNum('m', 8)">8</button><button onclick="tNum('m', 9)">9</button>
+            <button onclick="borrar('m')" class="btn-l text-rose-500">Borrar</button><button onclick="tNum('m', 0)">0</button><button onclick="location.reload()" class="btn-l">Reset</button>
+        </div>
+    </div>
+
+    <div id="v-hub" class="vista">
+        <div class="flex justify-between items-center mb-8">
+            <span class="text-[10px] font-black text-blue-500 uppercase tracking-widest">Quantum Suite</span>
+            <i data-lucide="fingerprint" class="text-slate-700 w-6 h-6"></i>
+        </div>
+        <div class="flex-grow flex flex-col items-center justify-center text-center">
+            <p class="text-slate-500 text-[12px] font-black uppercase mb-2">Patrimonio Neto</p>
+            <h2 id="total-h" class="text-6xl font-black tracking-tighter mb-12 tabular-nums">0€</h2>
+            
+            <div class="grid grid-cols-2 gap-4 w-full">
+                <button onclick="irA('bancos')" class="cristal p-7 flex flex-col items-center gap-3 border-l-4 border-blue-600">
+                    <i data-lucide="landmark" class="text-blue-400"></i><span class="text-[10px] font-black uppercase">Cuentas</span>
+                </button>
+                <button onclick="irA('inv')" class="cristal p-7 flex flex-col items-center gap-3">
+                    <i data-lucide="trending-up"></i><span class="text-[10px] font-black uppercase">Inversión</span>
+                </button>
+                <button onclick="irA('v-lock-caja')" class="cristal p-7 flex flex-col items-center gap-3 border-l-4 border-emerald-500">
+                    <i data-lucide="lock" class="text-emerald-500"></i><span class="text-[10px] font-black uppercase text-emerald-500">Caja B</span>
+                </button>
+                <button onclick="irA('stats')" class="cristal p-7 flex flex-col items-center gap-3">
+                    <i data-lucide="pie-chart" class="text-amber-500"></i><span class="text-[10px] font-black uppercase">Análisis</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="v-bancos" class="vista overflow-y-auto">
+        <div class="flex items-center gap-4 mb-8"><button onclick="irA('hub')"><i data-lucide="arrow-left"></i></button><h2 class="text-2xl font-black italic">CUENTAS</h2></div>
+        <div class="space-y-4">
+            <div class="cristal p-6 border-l-[6px] border-[#004481]" onclick="verB('BBVA')">
+                <p class="text-[11px] font-black text-slate-500 uppercase">BBVA</p><p id="t-bbva" class="text-3xl font-black">0€</p>
+            </div>
+            <div class="cristal p-6 border-l-[6px] border-[#ec0000]" onclick="verB('Santander')">
+                <p class="text-[11px] font-black text-slate-500 uppercase">Santander</p><p id="t-san" class="text-3xl font-black">0€</p>
+            </div>
+            <div class="cristal p-6 border-l-[6px] border-[#00ffcc]" onclick="verB('Imagin')">
+                <p class="text-[11px] font-black text-emerald-500">Imagin</p><p id="t-ima" class="text-3xl font-black">0€</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="v-det" class="vista">
+        <div class="flex justify-between items-center mb-8"><button onclick="irA('bancos')"><i data-lucide="chevron-left"></i></button><h2 id="det-n" class="text-sm font-black text-blue-500">BANCO</h2><div class="w-8"></div></div>
+        <div class="text-center">
+            <h3 id="det-s" class="text-6xl font-black mb-10 tabular-nums">0€</h3>
+            <div class="flex gap-3 justify-center mb-10">
+                <input type="number" id="in-val" placeholder="0" class="w-32 bg-white/5 p-4 rounded-2xl text-3xl border border-white/10">
+                <button onclick="opB(true)" class="bg-emerald-600 p-4 rounded-2xl"><i data-lucide="plus"></i></button>
+                <button onclick="opB(false)" class="bg-rose-600 p-4 rounded-2xl"><i data-lucide="minus"></i></button>
+            </div>
+            <div id="det-h" class="space-y-2 overflow-y-auto max-h-[40vh]"></div>
+        </div>
+    </div>
+
+    <div id="v-inv" class="vista">
+        <button onclick="irA('hub')" class="mb-10"><i data-lucide="arrow-left"></i></button>
+        <div class="cristal p-10 text-center mb-6">
+            <p class="text-[11px] font-black text-slate-500 uppercase mb-2">Trade Republic</p>
+            <h2 id="t-tr" class="text-5xl font-black tabular-nums">0€</h2>
+            <div class="mt-4 bg-blue-600/20 px-4 py-1 rounded-full inline-block text-[10px] font-bold text-blue-400">MSCI WORLD ETF</div>
+        </div>
+        <div class="cristal p-8">
+            <input type="number" id="in-tr" placeholder="Precio mercado..." class="w-full bg-black/40 p-5 rounded-2xl border border-white/10 text-xl mb-4">
+            <button onclick="setTR()" class="w-full bg-white text-black py-4 rounded-xl font-black uppercase text-xs">Actualizar</button>
+        </div>
+    </div>
+
+    <div id="v-lock-caja" class="vista items-center justify-center">
+        <div class="text-center mb-8">
+            <i data-lucide="lock" class="text-emerald-500 w-12 h-12 mx-auto mb-4"></i>
+            <h2 class="text-[11px] font-black uppercase text-emerald-500">Caja B</h2>
+            <div id="dots-v" class="flex gap-4 justify-center mt-6">
+                <div class="punto"></div><div class="punto"></div><div class="punto"></div><div class="punto"></div>
+            </div>
+        </div>
+        <div class="teclado">
+            <button onclick="tNum('v', 1)">1</button><button onclick="tNum('v', 2)">2</button><button onclick="tNum('v', 3)">3</button>
+            <button onclick="tNum('v', 4)">4</button><button onclick="tNum('v', 5)">5</button><button onclick="tNum('v', 6)">6</button>
+            <button onclick="tNum('v', 7)">7</button><button onclick="tNum('v', 8)">8</button><button onclick="tNum('v', 9)">9</button>
+            <button onclick="borrar('v')" class="btn-l text-rose-500">Del</button><button onclick="tNum('v', 0)">0</button><button onclick="irA('hub')" class="btn-l">Cerrar</button>
+        </div>
+    </div>
+
+    <div id="v-caja-c" class="vista">
+        <button onclick="irA('hub')"><i data-lucide="chevron-left"></i></button>
+        <div class="text-center mt-6">
+            <h2 id="t-caja" class="text-7xl font-black text-emerald-400 mb-2 tabular-nums">0€</h2>
+            <p class="text-[10px] font-black uppercase text-emerald-500/40 mb-10 tracking-widest">Efectivo Reservado</p>
+            <div class="flex gap-3 justify-center mb-10">
+                <input type="number" id="in-v" placeholder="0" class="w-32 bg-white/5 p-5 rounded-2xl text-3xl border border-white/10">
+                <button onclick="opV(true)" class="bg-emerald-600 p-5 rounded-2xl"><i data-lucide="plus"></i></button>
+                <button onclick="opV(false)" class="bg-rose-600 p-5 rounded-2xl"><i data-lucide="minus"></i></button>
+            </div>
+            <div id="v-h" class="space-y-2 overflow-y-auto max-h-[40vh]"></div>
+        </div>
+    </div>
+
+    <div id="v-stats" class="vista overflow-y-auto">
+        <button onclick="irA('hub')" class="mb-6"><i data-lucide="arrow-left"></i></button>
+        <div class="cristal p-6 h-64 mb-8 flex items-center justify-center"><canvas id="graf"></canvas></div>
+        <div id="brk" class="space-y-6 pb-10"></div>
+    </div>
+
+    <script>
+        const PIN_M = "9748";
+        const PIN_V = "2882";
+        const KEY = "quantum_wealth_mobile";
+
+        let db = JSON.parse(localStorage.getItem(KEY)) || {
+            bancos: { BBVA: {s: 3363, h: []}, Santander: {s: 0, h: []}, Imagin: {s: 43, h: []} },
+            caja: {s: 0, h: []},
+            inv: {t: 47},
+            v: "lock",
+            sel: null
+        };
+
+        let curM = ""; let curV = ""; let chart = null;
+
+        // Soporte teclado PC por si lo abres ahí también
+        window.onkeydown = (e) => {
+            if (document.activeElement.tagName === 'INPUT') return;
+            let k = e.key;
+            if (e.code.startsWith('Numpad')) k = e.code.slice(-1);
+            if (/^[0-9]$/.test(k)) tNum(db.v === 'lock' ? 'm' : 'v', k);
+            if (k === 'Backspace') borrar(db.v === 'lock' ? 'm' : 'v');
+        };
+
+        function tNum(t, n) {
+            if (t === 'm') {
+                if(curM.length < 4) { curM += n; updD('m', curM); if(curM.length === 4) setTimeout(checkM, 150); }
+            } else {
+                if(curV.length < 4) { curV += n; updD('v', curV); if(curV.length === 4) setTimeout(checkV, 150); }
+            }
+        }
+
+        function updD(t, val) {
+            const dots = document.getElementById('dots-' + t).children;
+            for(let i=0; i<dots.length; i++) dots[i].classList.toggle(t==='m'?'lleno':'lleno-v', i < val.length);
+        }
+
+        function borrar(t) { if(t==='m') curM = ""; else curV = ""; updD(t, ""); }
+
+        function checkM() { if(curM === PIN_M) irA('hub'); else { alert("PIN INVÁLIDO"); borrar('m'); } }
+        function checkV() { if(curV === PIN_V) irA('caja-c'); else { alert("PIN INVÁLIDO"); borrar('v'); } }
+
+        function irA(id) {
+            document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
+            document.getElementById('v-' + id).classList.add('activa');
+            db.v = id; curM = ""; curV = ""; updD('m', ""); updD('v', "");
+            refresh();
+            if (id === 'stats') setTimeout(initG, 150);
+        }
+
+        function verB(n) { db.sel = n; document.getElementById('det-n').innerText = n; irA('det'); }
+
+        function opB(mas) {
+            const v = parseFloat(document.getElementById('in-val').value);
+            if (v) {
+                db.bancos[db.sel].s += mas ? v : -v;
+                db.bancos[db.sel].h.unshift({ v, p: mas, f: new Date().toLocaleDateString('es-ES') });
+                document.getElementById('in-val').value = ''; refresh();
+            }
+        }
+
+        function setTR() {
+            const v = parseFloat(document.getElementById('in-tr').value);
+            if (v >= 0) { db.inv.t = v; document.getElementById('in-tr').value = ''; refresh(); }
+        }
+
+        function opV(mas) {
+            const v = parseFloat(document.getElementById('in-v').value);
+            if (v) {
+                db.caja.s += mas ? v : -v;
+                db.caja.h.unshift({ v, p: mas, f: new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) });
+                document.getElementById('in-v').value = ''; refresh();
+            }
+        }
+
+        function refresh() {
+            const totalB = Object.values(db.bancos).reduce((a, b) => a + b.s, 0);
+            const total = totalB + db.caja.s + db.inv.t;
+            document.getElementById('total-h').innerText = Math.floor(total).toLocaleString() + '€';
+            document.getElementById('t-bbva').innerText = Math.floor(db.bancos.BBVA.s).toLocaleString() + '€';
+            document.getElementById('t-san').innerText = Math.floor(db.bancos.Santander.s).toLocaleString() + '€';
+            document.getElementById('t-ima').innerText = Math.floor(db.bancos.Imagin.s).toLocaleString() + '€';
+
+            if(db.sel) {
+                document.getElementById('det-s').innerText = Math.floor(db.bancos[db.sel].s).toLocaleString() + '€';
+                document.getElementById('det-h').innerHTML = db.bancos[db.sel].h.slice(0,10).map(h => `
+                    <div class="historial-item flex justify-between items-center">
+                        <span class="text-[11px] font-bold text-slate-500">${h.f}</span>
+                        <span class="font-black ${h.p?'text-emerald-400':'text-rose-400'}">${h.p?'+':'-'}${h.v}€</span>
+                    </div>`).join('');
+            }
+            document.getElementById('t-tr').innerText = Math.floor(db.inv.t).toLocaleString() + '€';
+            document.getElementById('t-caja').innerText = Math.floor(db.caja.s).toLocaleString() + '€';
+            document.getElementById('v-h').innerHTML = db.caja.h.slice(0,10).map(h => `
+                <div class="historial-item flex justify-between items-center border-emerald-500/10">
+                    <span class="text-slate-500 text-[11px] font-bold">${h.f}</span>
+                    <span class="font-black ${h.p?'text-emerald-400':'text-rose-400'}">${h.p?'+':'-'}${h.v}€</span>
+                </div>`).join('');
+            localStorage.setItem(KEY, JSON.stringify(db));
+            lucide.createIcons();
+        }
+
+        function initG() {
+            const d = [Object.values(db.bancos).reduce((a,b)=>a+b.s,0), db.inv.t, db.caja.s];
+            const ctx = document.getElementById('graf').getContext('2d');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { datasets: [{ data: d, backgroundColor: ['#3b82f6', '#ffffff', '#10b981'], borderWidth: 0 }] },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            const l = ['Bancos', 'Inversión', 'Caja B'];
+            document.getElementById('brk').innerHTML = l.map((label, i) => `
+                <div class="flex justify-between text-[12px] font-black uppercase mb-1"><span class="text-slate-500">${label}</span><span>${Math.floor(d[i]).toLocaleString()}€</span></div>
+                <div class="w-full bg-white/5 h-2 rounded-full mb-6 overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${(d[i]/Math.max(...d,1))*100}%; background:${['#3b82f6', '#ffffff', '#10b981'][i]}"></div></div>
+            `).join('');
+        }
+        lucide.createIcons();
+    </script>
+</body>
+</html>
